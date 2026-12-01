@@ -1,0 +1,23 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Evidencia fotográfica real por apoderado, perfil infantil y sesión:
+    // evidences/{apoderadoUid}/{childId}/{sessionId}.jpg
+    match /evidences/{apoderadoUid}/{childId}/{fileName} {
+      allow read: if request.auth != null
+        && request.auth.uid == apoderadoUid;
+      allow create, update: if request.auth != null
+        && request.auth.uid == apoderadoUid
+        && fileName.matches('.*\\.jpg$')
+        && request.resource != null
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if false;
+    }
+
+    // Denegar cualquier otro acceso por defecto
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

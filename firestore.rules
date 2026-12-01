@@ -1,0 +1,131 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(ownerUid) {
+      return isSignedIn() && request.auth.uid == ownerUid;
+    }
+
+    function nonEmptyString(value) {
+      return value is string && value.size() > 0;
+    }
+
+    function validChildAge(age) {
+      return age is int && age >= 7 && age <= 12;
+    }
+
+    function validChildAvatar(avatar) {
+      return avatar in [
+        'bee_happy',
+        'bee_explorer',
+        'bee_star',
+        'bee_sunny',
+        'bee_sport',
+        'bee_reader'
+      ];
+    }
+
+    function validChildGender(sexo) {
+      return sexo in ['Masculino', 'Femenino'];
+    }
+
+    function validEvidenceStatus(status) {
+      return status in ['captured', 'denied', 'failed', 'not_triggered'];
+    }
+
+    function validSessionStatus(status) {
+      return status in ['completed', 'ended_early'];
+    }
+
+    // Perfil del Apoderado (único rol activo en el MVP)
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && request.resource.data.rol == 'apoderado'
+        && nonEmptyString(request.resource.data.nombre)
+        && nonEmptyString(request.resource.data.apellido)
+        && nonEmptyString(request.resource.data.email)
+        && nonEmptyString(request.resource.data.rut)
+        && nonEmptyString(request.resource.data.telefono)
+        && nonEmptyString(request.resource.data.fechaRegistro);
+      allow update: if isOwner(userId)
+        && request.resource.data.rol == resource.data.rol
+        && nonEmptyString(request.resource.data.nombre)
+        && nonEmptyString(request.resource.data.apellido);
+      allow delete: if false;
+    }
+
+    // Perfiles infantiles (7 a 12 años) pertenecientes exclusivamente al apoderado propietario
+    match /children/{childId} {
+      allow read: if isOwner(resource.data.apoderadoUid);
+      allow create: if isSignedIn()
+        && request.resource.data.apoderadoUid == request.auth.uid
+        && nonEmptyString(request.resource.data.apoderadoEmail)
+        && nonEmptyString(request.resource.data.nombre)
+        && nonEmptyString(request.resource.data.apellido)
+        && nonEmptyString(request.resource.data.fechaNacimiento)
+        && validChildAge(request.resource.data.edad)
+        && validChildGender(request.resource.data.sexo)
+        && validChildAvatar(request.resource.data.avatar)
+        && nonEmptyString(request.resource.data.createdAt)
+        && nonEmptyString(request.resource.data.updatedAt);
+      allow update: if isOwner(resource.data.apoderadoUid)
+        && request.resource.data.apoderadoUid == resource.data.apoderadoUid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && nonEmptyString(request.resource.data.nombre)
+        && nonEmptyString(request.resource.data.apellido)
+        && nonEmptyString(request.resource.data.fechaNacimiento)
+        && validChildAge(request.resource.data.edad)
+        && validChildGender(request.resource.data.sexo)
+        && validChildAvatar(request.resource.data.avatar)
+        && nonEmptyString(request.resource.data.updatedAt);
+      allow delete: if isOwner(resource.data.apoderadoUid);
+    }
+
+    // Sesiones de cepillado guiadas (idempotentes por sessionId)
+    match /brushing_sessions/{sessionId} {
+      allow read: if isOwner(resource.data.apoderadoUid);
+      allow create: if isSignedIn()
+        && request.resource.data.apoderadoUid == request.auth.uid
+        && nonEmptyString(request.resource.data.childId)
+        && exists(/databases/$(database)/documents/children/$(request.resource.data.childId))
+        && get(/databases/$(database)/documents/children/$(request.resource.data.childId)).data.apoderadoUid == request.auth.uid
+        && request.resource.data.durationSeconds is int
+        && request.resource.data.durationSeconds >= 0
+        && request.resource.data.targetDurationSeconds is int
+        && request.resource.data.targetDurationSeconds > 0
+        && request.resource.data.zonesCompleted is int
+        && request.resource.data.zonesCompleted >= 0
+        && request.resource.data.zonesCompleted <= 4
+        && request.resource.data.technique == 'barrido'
+        && validSessionStatus(request.resource.data.sessionStatus)
+        && validEvidenceStatus(request.resource.data.evidenceStatus)
+        && nonEmptyString(request.resource.data.startedAt)
+        && nonEmptyString(request.resource.data.completedAt);
+      allow update: if isOwner(resource.data.apoderadoUid)
+        && request.resource.data.apoderadoUid == resource.data.apoderadoUid
+        && request.resource.data.childId == resource.data.childId
+        && request.resource.data.startedAt == resource.data.startedAt
+        && request.resource.data.technique == 'barrido'
+        && request.resource.data.durationSeconds is int
+        && request.resource.data.durationSeconds >= 0
+        && request.resource.data.targetDurationSeconds is int
+        && request.resource.data.targetDurationSeconds > 0
+        && request.resource.data.zonesCompleted is int
+        && request.resource.data.zonesCompleted >= 0
+        && request.resource.data.zonesCompleted <= 4
+        && validSessionStatus(request.resource.data.sessionStatus)
+        && validEvidenceStatus(request.resource.data.evidenceStatus)
+        && nonEmptyString(request.resource.data.completedAt);
+      allow delete: if false;
+    }
+
+    // Denegar por defecto cualquier otra colección o ruta
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

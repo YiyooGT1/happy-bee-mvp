@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "170317242006",
+    "project_id": "happybee-a4ff6",
+    "storage_bucket": "happybee-a4ff6.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:170317242006:android:9d4ea1e4354ad0761cacb7",
+        "android_client_info": {
+          "package_name": "com.example.happy_bee"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDAJL_gNU9fJBVyGGVq_Lgf_L1INs_8m2Y"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
