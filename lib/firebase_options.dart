@@ -45,7 +45,7 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyDAJL_gNU9fJBVyGGVq_Lgf_L1INs_8m2Y',
+    apiKey: 'X',
     appId: '1:170317242006:android:9d4ea1e4354ad0761cacb7',
     messagingSenderId: '170317242006',
     projectId: 'happybee-a4ff6',
